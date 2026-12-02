@@ -10,6 +10,13 @@ BASE = "https://davidmegginson.github.io/ourairports-data"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "components/runways/src/runway_db_data.c"
 
+# Airports to include in addition to every OurAirports "large_airport".
+# Use the OurAirports ident (usually the ICAO code).
+EXTRA_AIRPORTS = {
+    "KAPA",  # Centennial, CO
+    "KLAF",  # Purdue University / West Lafayette, IN
+}
+
 
 def download(name: str):
     with urllib.request.urlopen(f"{BASE}/{name}.csv") as response:
@@ -27,8 +34,12 @@ def main():
     airports = {
         row["ident"]: row
         for row in airports_csv
-        if row["type"] == "large_airport" and row["latitude_deg"] and row["longitude_deg"]
+        if (row["type"] == "large_airport" or row["ident"] in EXTRA_AIRPORTS)
+        and row["latitude_deg"] and row["longitude_deg"]
     }
+    missing = EXTRA_AIRPORTS - airports.keys()
+    if missing:
+        raise SystemExit(f"EXTRA_AIRPORTS not found in OurAirports data: {sorted(missing)}")
     by_airport = {ident: [] for ident in airports}
     for row in runways_csv:
         ident = row["airport_ident"]
